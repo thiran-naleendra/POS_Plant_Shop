@@ -65,11 +65,20 @@ class PlantPosFlowTest extends TestCase
         ])->assertRedirect(route('products.index'));
         $product = Product::query()->where('product_name', 'Rose Plant')->firstOrFail();
         $this->assertStringStartsWith('FLW-', $product->product_code);
-
-        $product->update(['barcode' => 'BAR-ROSE-001']);
-        $this->getJson(route('pos.products.search', ['q' => 'BAR-ROSE-001']))
+        $this->assertNotEmpty($product->barcode);
+        $this->assertMatchesRegularExpression('/^100\d{9}$/', $product->barcode);
+        $this->get(route('products.barcode-labels', [$product, 'quantity' => 3]))
             ->assertOk()
-            ->assertJsonFragment(['barcode' => 'BAR-ROSE-001']);
+            ->assertSee('Barcode Labels')
+            ->assertSee($product->barcode);
+        $this->get(route('products.barcodes', ['quantity' => 2]))
+            ->assertOk()
+            ->assertSee('All Barcodes')
+            ->assertSee($product->barcode);
+
+        $this->getJson(route('pos.products.search', ['q' => $product->barcode]))
+            ->assertOk()
+            ->assertJsonFragment(['barcode' => $product->barcode]);
 
         $this->post(route('inventory.movements.store'), [
             'product_id' => $product->id,

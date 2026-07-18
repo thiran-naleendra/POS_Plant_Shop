@@ -12,7 +12,8 @@
         $menuItems = [
             ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'roles' => ['Admin', 'Manager', 'Cashier', 'Inventory Staff']],
             ['label' => 'Categories', 'route' => 'categories.index', 'active' => 'categories.*', 'roles' => ['Admin', 'Inventory Staff']],
-            ['label' => 'Products', 'route' => 'products.index', 'active' => 'products.*', 'roles' => ['Admin', 'Manager', 'Inventory Staff']],
+            ['label' => 'Products', 'route' => 'products.index', 'active' => ['products.index', 'products.create', 'products.edit'], 'roles' => ['Admin', 'Manager', 'Inventory Staff']],
+            ['label' => 'Barcodes', 'route' => 'products.barcodes', 'active' => ['products.barcodes', 'products.barcode-labels'], 'roles' => ['Admin', 'Manager', 'Inventory Staff']],
             ['label' => 'Inventory', 'route' => 'inventory.index', 'active' => 'inventory.*', 'roles' => ['Admin', 'Manager', 'Inventory Staff']],
             ['label' => 'Suppliers', 'route' => 'suppliers.index', 'active' => 'suppliers.*', 'roles' => ['Admin', 'Manager', 'Inventory Staff']],
             ['label' => 'Purchases', 'route' => 'purchases.index', 'active' => 'purchases.*', 'roles' => ['Admin', 'Manager', 'Inventory Staff']],
@@ -41,7 +42,7 @@
             <nav class="sidebar-nav" aria-label="Main navigation">
                 @foreach ($menuItems as $item)
                     @if (auth()->user()->hasRole($item['roles']))
-                        <a href="{{ route($item['route']) }}" class="sidebar-link {{ request()->routeIs($item['active']) ? 'active' : '' }}">
+                        <a href="{{ route($item['route']) }}" class="sidebar-link {{ request()->routeIs(...(array) $item['active']) ? 'active' : '' }}">
                             {{ $item['label'] }}
                         </a>
                     @endif

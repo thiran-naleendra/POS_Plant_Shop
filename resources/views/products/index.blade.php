@@ -10,7 +10,10 @@
                 <h1 class="h4 fw-bold mb-1">Products</h1>
                 <p class="text-secondary mb-0">Manage product details, prices, stock quantities, and product images.</p>
             </div>
-            <a href="{{ route('products.create') }}" class="btn btn-success align-self-start">Add Product</a>
+            <div class="d-flex flex-wrap gap-2 align-self-start">
+                <a href="{{ route('products.barcodes') }}" class="btn btn-outline-success">View Barcodes</a>
+                <a href="{{ route('products.create') }}" class="btn btn-success">Add Product</a>
+            </div>
         </div>
 
         @if (session('success'))
@@ -89,6 +92,7 @@
                             </td>
                             <td>
                                 <div class="d-flex justify-content-end gap-2 action-buttons">
+                                    <a href="{{ route('products.barcode-labels', $product) }}" class="btn btn-outline-secondary btn-sm">Labels</a>
                                     <a href="{{ route('products.edit', $product) }}" class="btn btn-outline-success btn-sm">Edit</a>
                                     <form method="POST" action="{{ route('products.destroy', $product) }}" onsubmit="return confirm('Delete this product?');">
                                         @csrf

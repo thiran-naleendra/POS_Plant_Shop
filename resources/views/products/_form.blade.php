@@ -35,7 +35,8 @@
 
     <div class="col-12 col-lg-6">
         <label for="barcode" class="form-label">Barcode</label>
-        <input id="barcode" type="text" name="barcode" value="{{ old('barcode', $product->barcode) }}" class="form-control @error('barcode') is-invalid @enderror" placeholder="Optional barcode">
+        <input id="barcode" type="text" name="barcode" value="{{ old('barcode', $product->barcode) }}" class="form-control @error('barcode') is-invalid @enderror" placeholder="Auto-generated when empty">
+        <div class="form-text">Leave empty to generate a unique barcode automatically.</div>
         @error('barcode')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror

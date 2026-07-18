@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Support\Code128Barcode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -60,8 +61,8 @@ class ProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedData($request);
-        $data['barcode'] = $data['barcode'] ?: null;
         $data['product_code'] = $this->resolveProductCode($data);
+        $data['barcode'] = $this->resolveBarcode($data);
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('products', 'public');
@@ -82,11 +83,69 @@ class ProductController extends Controller
         ]);
     }
 
+    public function barcodeLabels(Request $request, Product $product, Code128Barcode $barcode): View
+    {
+        $data = $request->validate([
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        if (! $product->barcode) {
+            $product->forceFill(['barcode' => $this->generateBarcode()])->save();
+        }
+
+        return view('products.barcode-labels', [
+            'product' => $product->fresh('category'),
+            'quantity' => (int) ($data['quantity'] ?? 1),
+            'barcodeSvg' => $barcode->svg($product->barcode),
+        ]);
+    }
+
+    public function barcodes(Request $request, Code128Barcode $barcode): View
+    {
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:20'],
+        ]);
+
+        $search = trim((string) ($data['search'] ?? ''));
+        $categoryId = $data['category_id'] ?? null;
+        $quantity = (int) ($data['quantity'] ?? 1);
+
+        $products = Product::query()
+            ->with('category')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('product_name', 'like', "%{$search}%")
+                        ->orWhere('product_code', 'like', "%{$search}%")
+                        ->orWhere('barcode', 'like', "%{$search}%");
+                });
+            })
+            ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
+            ->orderBy('product_name')
+            ->get();
+
+        $products->each(function (Product $product) {
+            if (! $product->barcode) {
+                $product->forceFill(['barcode' => $this->generateBarcode()])->save();
+            }
+        });
+
+        return view('products.barcodes', [
+            'products' => $products->fresh(['category']),
+            'categories' => $this->categoryOptions(),
+            'search' => $search,
+            'categoryId' => $categoryId,
+            'quantity' => $quantity,
+            'barcode' => $barcode,
+        ]);
+    }
+
     public function update(Request $request, Product $product): RedirectResponse
     {
         $data = $this->validatedData($request, $product);
-        $data['barcode'] = $data['barcode'] ?: null;
         $data['product_code'] = $this->resolveProductCode($data, $product);
+        $data['barcode'] = $this->resolveBarcode($data, $product);
 
         if ($request->hasFile('image')) {
             if ($product->image) {
@@ -189,6 +248,37 @@ class ProductController extends Controller
         } while ($exists);
 
         return $code;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function resolveBarcode(array $data, ?Product $product = null): string
+    {
+        $barcode = trim((string) ($data['barcode'] ?? ''));
+
+        if ($barcode !== '') {
+            return $barcode;
+        }
+
+        if ($product !== null && $product->barcode) {
+            return $product->barcode;
+        }
+
+        return $this->generateBarcode();
+    }
+
+    private function generateBarcode(): string
+    {
+        $nextNumber = (int) (Product::withTrashed()->max('id') ?? 0) + 1;
+
+        do {
+            $barcode = '100'.str_pad((string) $nextNumber, 9, '0', STR_PAD_LEFT);
+            $exists = Product::withTrashed()->where('barcode', $barcode)->exists();
+            $nextNumber++;
+        } while ($exists);
+
+        return $barcode;
     }
 
     private function prefixForCategory(string $categoryName): string

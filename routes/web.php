@@ -43,6 +43,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:Admin,Manager,Inventory Staff')->group(function () {
+        Route::get('/products/barcodes', [ProductController::class, 'barcodes'])->name('products.barcodes');
+        Route::get('/products/{product}/barcode-labels', [ProductController::class, 'barcodeLabels'])->name('products.barcode-labels');
         Route::resource('products', ProductController::class)->except('show');
 
         Route::prefix('inventory')->name('inventory.')->group(function () {
